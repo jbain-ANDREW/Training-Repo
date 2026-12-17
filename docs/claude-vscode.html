@@ -50,8 +50,16 @@
     .steps { counter-reset: step; list-style: none; }
     .steps li { counter-increment: step; padding: 0.9rem 1rem 0.9rem 3.2rem; background: white; border-radius: 6px; margin-bottom: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.07); position: relative; }
     .steps li::before { content: counter(step); position: absolute; left: 1rem; top: 1rem; background: #0f3460; color: white; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; }
-    .steps li strong { display: block; margin-bottom: 0.2rem; }
+    .steps li > strong { display: block; margin-bottom: 0.2rem; }
     .steps li p { margin-top: 0.3rem; font-size: 0.94rem; color: #444; }
+
+    .conn-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.8rem 0; background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+    .conn-table th, .conn-table td { text-align: left; vertical-align: top; padding: 0.6rem 0.8rem; border-bottom: 1px solid #e3e7ec; line-height: 1.5; }
+    .conn-table th { background: #0f3460; color: white; font-weight: 600; }
+    .conn-table tr:last-child td { border-bottom: none; }
+    .table-wrap { overflow-x: auto; }
+    .rules { padding-left: 1.3rem; line-height: 1.8; font-size: 0.94rem; color: #444; }
+    .rules li { margin-bottom: 0.4rem; }
 
     .prompt-box {
       background: #1a1a2e;
@@ -178,7 +186,7 @@
         <ul>
           <li>Direct API access</li>
           <li>Pay per token (very cheap for light use)</li>
-          <li>Required for Claude Code CLI</li>
+          <li>For your own scripts and tools (Claude Code can also sign in with Pro, no API needed)</li>
           <li>Good for: developers building tools</li>
         </ul>
       </div>
@@ -247,6 +255,82 @@
         <p>Click the Claude icon to open the chat panel. You can now ask questions, paste code, and get responses without leaving VS Code.</p>
       </li>
     </ol>
+  </section>
+
+  <section id="ways-to-connect">
+    <h2>Ways to Connect Claude to VS Code</h2>
+    <p>The setup above uses your own Claude account. Some universities and companies instead give you access through an <strong>AI gateway</strong>: a service that forwards your requests to Claude and bills them to a team budget. At CMU this is the AI Gateway (<code>ai-gateway.andrew.cmu.edu</code>). The Claude extension works with either. There is no separate "gateway" extension.</p>
+
+    <div class="table-wrap">
+    <table class="conn-table">
+      <tr><th></th><th>Your own account</th><th>Institutional gateway</th></tr>
+      <tr><td><strong>How you sign in</strong></td><td>Sign in to claude.ai from the Claude panel</td><td>A <strong>key</strong> from the gateway, put in VS Code settings. No sign-in.</td></tr>
+      <tr><td><strong>Who pays</strong></td><td>Your Claude plan</td><td>Your team's budget on the gateway</td></tr>
+      <tr><td><strong>Model names</strong></td><td>Anthropic's, e.g. <code>claude-sonnet-…</code></td><td>The gateway's own, e.g. <code>us.anthropic.claude-sonnet-…</code></td></tr>
+      <tr><td><strong>claude.ai connectors</strong> (Gmail, Google Drive, Calendar)</td><td>Yes</td><td>No: they belong to a claude.ai account</td></tr>
+      <tr><td><strong>Files, terminal, git</strong></td><td>Yes</td><td>Yes</td></tr>
+    </table>
+    </div>
+
+    <h3>Using a gateway key</h3>
+    <ol class="steps">
+      <li>
+        <strong>Get a key and the model names</strong>
+        <p>Log in to your gateway's dashboard, create a key for your team, and note the names it uses for Claude models.</p>
+      </li>
+      <li>
+        <strong>Add the key to your VS Code user settings</strong>
+        <p>Press <code>Ctrl+Shift+P</code> and run <strong>Preferences: Open User Settings (JSON)</strong>. Add the lines below, with your gateway's address, your key and its model names:</p>
+<pre>"claudeCode.environmentVariables": [
+  { "name": "ANTHROPIC_BASE_URL", "value": "https://your-gateway.example.edu" },
+  { "name": "ANTHROPIC_AUTH_TOKEN", "value": "YOUR-KEY" },
+  { "name": "ANTHROPIC_MODEL", "value": "gateway-name-for-sonnet" },
+  { "name": "ANTHROPIC_DEFAULT_HAIKU_MODEL", "value": "gateway-name-for-haiku" }
+],
+"claudeCode.disableLoginPrompt": true</pre>
+        <p>This setting only works in <strong>user</strong> settings. VS Code ignores it in a workspace file or a project's <code>.vscode/settings.json</code>.</p>
+      </li>
+      <li>
+        <strong>Reload and start a new chat</strong>
+        <p>Run <strong>Developer: Reload Window</strong>. Chats that were already open keep their old settings.</p>
+      </li>
+      <li>
+        <strong>Check with <code>/status</code></strong>
+        <p>Type <code>/status</code> in the chat. It should show <em>Anthropic base URL</em> set to your gateway and <em>Auth token: ANTHROPIC_AUTH_TOKEN</em>. If it shows a claude.ai login instead, the settings didn't load.</p>
+      </li>
+    </ol>
+
+    <h3>Using both on one computer</h3>
+    <p>The gateway setting applies to every Claude chat in a VS Code <strong>profile</strong>. To keep your own account and a gateway side by side, give each one its own profile:</p>
+    <ol class="steps">
+      <li>
+        <strong>Make two profiles</strong>
+        <p>Gear icon (bottom left) → <strong>Profiles</strong> → <strong>New Profile…</strong>. Choose <strong>Copy from: Default</strong> (not a template) so it keeps your extensions. Make one for your own account and one for the gateway. Put the gateway settings only in the gateway profile.</p>
+      </li>
+      <li>
+        <strong>Pair each profile with a workspace</strong>
+        <p>Open a workspace (or a <code>.code-workspace</code> file) and switch it to a profile with <strong>Profiles: Switch Profile</strong>. VS Code remembers the pairing. Two workspace files listing the same folders work well, one per profile. When a profile other than Default is active, the gear icon shows its initials.</p>
+      </li>
+      <li>
+        <strong>Tell the windows apart</strong>
+        <p>Give each workspace file its own title-bar color, so you always know which account a window uses:</p>
+<pre>"settings": {
+  "window.title": "[Gateway] ${activeEditorShort}",
+  "workbench.colorCustomizations": { "titleBar.activeBackground": "#9b1b1b" }
+}</pre>
+      </li>
+    </ol>
+    <p>Both windows can be open at once, and each window's chats use its own account.</p>
+
+    <h3>Rules</h3>
+    <ul class="rules">
+      <li><strong>Never put a key in git.</strong> Not in a workspace file, not in <code>.vscode/</code>, not in a script you commit. Keep it in your user or profile settings, which live outside every repo.</li>
+      <li><strong>Check <code>/status</code></strong> whenever you're not sure which account a chat is using. The base URL line tells you who is paying.</li>
+      <li><strong>Keep each chat in the window it started in.</strong> Claude Code's chat history is shared across profiles, so every window lists every chat. Reopening a chat in the other window switches it to that window's account.</li>
+      <li><strong>Gmail, Drive and Calendar only work on your own claude.ai account.</strong> Do that work in its window.</li>
+      <li><strong>Watch the team budget.</strong> The most capable model (Opus) costs the most, and a long conversation resends its whole history every turn. Use Sonnet for routine work.</li>
+    </ul>
+    <div class="warn">Don't put gateway settings in Claude Code's own <code>~/.claude/settings.json</code>. That file is shared by every profile and window, so all your chats would switch to the gateway.</div>
   </section>
 
   <section>
